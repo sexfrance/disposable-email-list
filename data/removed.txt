@@ -1,0 +1,2 @@
+# Domains taken off the list because their owner asked, one per line.
+# Nothing here comes back, whatever the sources say.

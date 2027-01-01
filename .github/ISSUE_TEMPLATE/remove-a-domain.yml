@@ -1,0 +1,19 @@
+name: Remove my domain
+description: Your domain is on the list and should not be
+title: "Remove: "
+body:
+  - type: input
+    id: domain
+    attributes: { label: Which domain?, placeholder: example.com }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it used for?
+      description: One sentence is enough. If you bought it from somebody who ran a temporary mail service, say so.
+    validations: { required: true }
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Is it yours?
+      options: [{ label: I own this domain or work for its owner, required: true }]

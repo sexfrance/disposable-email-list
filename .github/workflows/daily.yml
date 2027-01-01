@@ -1,0 +1,81 @@
+# Refreshes the list every day, tests it, and makes a version when it changed.
+# There is no npm key here: npm trusts this workflow by name (see MAINTAINING.md).
+name: Daily refresh
+
+on:
+  schedule:
+    - cron: "23 5 * * *" # not on the hour, when GitHub is busiest and skips runs
+  workflow_dispatch:
+    inputs:
+      accept:
+        description: Take a change of more than 5%, after you looked at it
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency: daily
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/refresh.mjs ${{ inputs.accept && '--accept' || '' }}
+      - run: npm test
+      - name: Save the new list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data package.json
+          git commit -m "The list of $(date -u +%F)"
+          git push
+          tag="v$(node -p "require('./package.json').version")"
+          git ls-remote --exit-code --tags origin "$tag" || { git tag "$tag"; git push origin "$tag"; }
+
+  publish:
+    needs: refresh
+    if: vars.NPM == 'on' # it is not on npm yet (see MAINTAINING.md)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }} # with the commit from above
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Publish, unless npm has this version
+        run: |
+          name=$(node -p "require('./package.json').name") version=$(node -p "require('./package.json').version")
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 "https://registry.npmjs.org/$name/$version")
+          case $code in
+            200) echo "npm has $version already. Nothing changed today." ;;
+            404) npm publish --access public ;;
+            *) echo "::error::npm answered $code"; exit 1 ;;
+          esac
+
+  # GitHub also writes to whoever last changed the schedule above.
+  alert:
+    needs: [refresh, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "The daily refresh stopped on $(date -u +%F)" \
+            --body "Refresh: ${{ needs.refresh.result }}. Publish: ${{ needs.publish.result }}. Nothing wrong was published, and the last good version stays. The reason is in the log: $RUN"

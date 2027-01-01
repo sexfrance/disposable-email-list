@@ -1,0 +1,25 @@
+{
+  "name": "disposable-email-list",
+  "version": "1.20270101.0",
+  "description": "Checks whether an email address is disposable. Works offline, has no dependencies, and knows the last day each domain could receive mail.",
+  "keywords": ["disposable email", "temporary email", "temp mail", "throwaway email", "burner email", "email validation", "signup", "fraud", "spam"],
+  "license": "MIT",
+  "author": "N.R. Digital LLC",
+  "homepage": "https://github.com/sexfrance/disposable-email-list#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/sexfrance/disposable-email-list.git" },
+  "bugs": "https://github.com/sexfrance/disposable-email-list/issues",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" },
+    "./domains.json": "./data/domains.json",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "index.d.ts", "data/domains.json", "NOTICE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "refresh": "node scripts/refresh.mjs"
+  }
+}
