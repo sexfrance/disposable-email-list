@@ -1,6 +1,6 @@
 {
   "name": "disposable-email-list",
-  "version": "1.20270101.1",
+  "version": "1.20270102.0",
   "description": "Checks whether an email address is disposable. Works offline, has no dependencies, and knows the last day each domain could receive mail.",
   "keywords": ["disposable email", "temporary email", "temp mail", "throwaway email", "burner email", "email validation", "signup", "fraud", "spam"],
   "license": "MIT",
